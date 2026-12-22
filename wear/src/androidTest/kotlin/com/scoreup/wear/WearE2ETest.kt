@@ -1,10 +1,12 @@
 package com.scoreup.wear
 
+import android.Manifest
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.rule.GrantPermissionRule
 import com.scoreup.shared.ScoreRuntime
 import org.junit.Before
 import org.junit.Rule
@@ -14,7 +16,9 @@ import org.junit.runner.RunWith
 /** Runs on a Wear OS emulator: launches the real activity and scores with the big buttons. */
 @RunWith(AndroidJUnit4::class)
 class WearE2ETest {
-    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+    // Granted before the activity starts: the first-launch heart-rate prompt would cover the app and leave nothing to test.
+    @get:Rule(order = 0) val heartRate: GrantPermissionRule = GrantPermissionRule.grant(Manifest.permission.BODY_SENSORS)
+    @get:Rule(order = 1) val rule = createAndroidComposeRule<MainActivity>()
 
     @Before fun fresh() { rule.runOnUiThread { ScoreRuntime.get().engine.resetMatch() }; rule.waitForIdle() }
 
