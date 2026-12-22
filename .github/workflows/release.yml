@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   release:
-    runs-on: [self-hosted, Linux, wsl]
+    runs-on: ${{ fromJSON('["self-hosted","Linux","wsl"]') }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
