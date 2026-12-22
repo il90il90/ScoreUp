@@ -80,5 +80,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: |
+            # The emulator reports "charging": about 28 s after boot Wear OS opens its charging screen over the app under test.
+            adb shell dumpsys battery unplug
             ./gradlew --no-daemon :wear:connectedDebugAndroidTest :wear:assembleRelease
             scripts/emulator-smoke.sh wear/build/outputs/apk/release/wear-release.apk com.scoreup.app/com.scoreup.wear.MainActivity
