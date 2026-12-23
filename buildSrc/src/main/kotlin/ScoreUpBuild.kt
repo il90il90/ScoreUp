@@ -6,6 +6,12 @@ import java.util.Properties
 object ScoreUpBuild {
     fun versionCode(project: Project): Int = 1000 + commitCount(project)
 
+    /**
+     * Google Play needs a different version code for every file of an app, and the phone and watch
+     * apps share one applicationId, so the watch's Play build is numbered in its own range.
+     */
+    fun storeWatchVersionCode(project: Project): Int = 1_000_000 + versionCode(project)
+
     fun versionName(project: Project): String {
         val props = Properties().apply { File(project.rootDir, "version.properties").inputStream().use { load(it) } }
         return "${props.getProperty("VERSION_MAJOR_MINOR")}.${commitCount(project)}"
