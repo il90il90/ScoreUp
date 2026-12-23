@@ -51,7 +51,14 @@ Without this, use Cast screen + TV mode, which works with every Chromecast.
 ./gradlew test                      # all JVM / Robolectric tests
 gradle -p scripts/core-only :core:test :adb:test   # engine + ADB tests, no Android SDK needed
 ```
-Requires JDK 17+ and the Android SDK (platform 35, build-tools 34). Phone and watch share `applicationId` **and** signing key, which the Data Layer requires. Builds are signed with `keystore/scoreup-dev.jks` unless `SCOREUP_KEYSTORE_PATH` / `_PASSWORD` / `SCOREUP_KEY_ALIAS` / `SCOREUP_KEY_PASSWORD` are set.
+Requires JDK 17+ and the Android SDK (platform 36, build-tools 35). Phone and watch share `applicationId` **and** signing key, which the Data Layer requires. Builds are signed with `keystore/scoreup-dev.jks` unless `SCOREUP_KEYSTORE_PATH` / `_PASSWORD` / `SCOREUP_KEY_ALIAS` / `SCOREUP_KEY_PASSWORD` are set.
+
+### Google Play build
+
+```bash
+./gradlew :app:bundleStore :wear:bundleStore
+```
+The `store` build type is for Google Play, which does not allow an app to install or update apps itself. It leaves out the self-updater, the watch installer and the embedded watch APK; the ⌚ screen explains how to get the watch app from Google Play on the watch. The watch bundle's version code is offset by 1,000,000, because both bundles share one Play listing. Sign it with a private upload key (`SCOREUP_KEYSTORE_*`), never with the committed dev key.
 
 Sandboxed machines without Google Maven can use an offline mirror: `scripts/build-deps-mirror.sh` (run where Google Maven is reachable) and `scripts/fetch-deps-mirror.sh`.
 

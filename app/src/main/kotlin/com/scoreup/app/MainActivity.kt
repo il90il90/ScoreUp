@@ -39,6 +39,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import com.scoreup.app.cast.CastSender
+import com.scoreup.app.install.InstallerState
 import com.scoreup.app.install.WatchInstaller
 import com.scoreup.app.update.AppUpdater
 import com.scoreup.app.ui.common.rememberWatchHeartRate
@@ -53,6 +54,7 @@ import com.scoreup.app.ui.theme.ScoreUpTheme
 import com.scoreup.app.ui.tv.CastScreen
 import com.scoreup.app.ui.tv.PresentationController
 import com.scoreup.app.ui.tv.TvScoreboard
+import com.scoreup.app.ui.watch.StoreWatchScreen
 import com.scoreup.app.ui.watch.WatchScreen
 import com.scoreup.core.MatchConfig
 import com.scoreup.core.Side
@@ -66,8 +68,9 @@ class MainActivity : FragmentActivity() {
     private val app get() = application as ScoreUpApp
     private lateinit var presentation: PresentationController
     private lateinit var castSender: CastSender
-    private lateinit var installer: WatchInstaller
-    private lateinit var updater: AppUpdater
+    /** Null in the Google Play build, where Play installs the watch app and all updates. */
+    private var installer: WatchInstaller? = null
+    private var updater: AppUpdater? = null
     private val availableUpdate = kotlinx.coroutines.flow.MutableStateFlow<AppUpdater.Release?>(null)
     private var appliedLanguage: String = ""
 
@@ -84,9 +87,10 @@ class MainActivity : FragmentActivity() {
         val controller = ScoreController(engine, app.feedback)
         presentation = PresentationController(this, engine.state, app.runtime.sync.heartRate)
         castSender = CastSender(applicationContext)
-        installer = WatchInstaller(applicationContext)
-        updater = AppUpdater(applicationContext)
-        lifecycleScope.launch { availableUpdate.value = updater.check() }
+        if (!BuildConfig.STORE_BUILD) {
+            installer = WatchInstaller(applicationContext)
+            updater = AppUpdater(applicationContext).also { u -> lifecycleScope.launch { availableUpdate.value = u.check() } }
+        }
 
         lifecycleScope.launch {
             engine.state.collect { s ->
@@ -120,7 +124,7 @@ class MainActivity : FragmentActivity() {
         val history by app.history.items.collectAsState()
         val presentationDisplay by presentation.activeDisplay.collectAsState()
         val castTo by castSender.connectedTo.collectAsState()
-        val installerState by installer.state.collectAsState()
+        val installerState = installer?.state?.collectAsState()?.value ?: InstallerState()
         val syncDiag by app.runtime.sync.diagnostics.collectAsState()
         val heartRate = rememberWatchHeartRate(app.runtime.sync.heartRate)
         var screen by rememberSaveable { mutableStateOf(Screen.BOARD) }
@@ -160,16 +164,18 @@ class MainActivity : FragmentActivity() {
                     },
                     onDelete = { app.history.delete(it) }, onClear = { app.history.clear() },
                 )
-                Screen.WATCH -> WatchScreen(
-                    installerState, peers, connected, installer.lastHost(),
-                    onStartDiscovery = installer::startDiscovery, onStopDiscovery = installer::stopDiscovery,
-                    onPair = { h, p, c -> installer.pair(h, p, c) }, onInstall = { h, p -> installer.install(h, p) },
-                    onReset = installer::reset, onBack = { screen = Screen.BOARD },
-                    sync = syncDiag, onSyncNow = app.runtime.sync::handshake,
-                )
+                Screen.WATCH -> installer?.let { inst ->
+                    WatchScreen(
+                        installerState, peers, connected, inst.lastHost(),
+                        onStartDiscovery = inst::startDiscovery, onStopDiscovery = inst::stopDiscovery,
+                        onPair = { h, p, c -> inst.pair(h, p, c) }, onInstall = { h, p -> inst.install(h, p) },
+                        onReset = inst::reset, onBack = { screen = Screen.BOARD },
+                        sync = syncDiag, onSyncNow = app.runtime.sync::handshake,
+                    )
+                } ?: StoreWatchScreen(peers, syncDiag, onSyncNow = app.runtime.sync::handshake, onBack = { screen = Screen.BOARD })
                 Screen.TV -> CastScreen(presentationDisplay, castSender.available, castTo, onBack = { screen = Screen.BOARD }, onOpenTvMode = { screen = Screen.TV_MODE })
                 Screen.TV_MODE -> TvScoreboard(state, Modifier.testTag("tv_mode").clickable { screen = Screen.TV }, heartRate = heartRate)
-                Screen.SETTINGS -> SettingsScreen(settings, onBack = { screen = Screen.BOARD }, onCheckUpdates = ::checkForUpdatesManually, onChange = app.settings::update)
+                Screen.SETTINGS -> SettingsScreen(settings, onBack = { screen = Screen.BOARD }, onCheckUpdates = if (updater != null) ::checkForUpdatesManually else null, onChange = app.settings::update)
             }
         }
 
@@ -179,7 +185,7 @@ class MainActivity : FragmentActivity() {
                 onDismissRequest = { availableUpdate.value = null },
                 title = { Text(stringResource(R.string.update_available_title)) },
                 text = { Text(stringResource(R.string.update_available_body, r.versionName)) },
-                confirmButton = { TextButton(onClick = { updater.downloadAndInstall(r); availableUpdate.value = null }) { Text(stringResource(R.string.update_now)) } },
+                confirmButton = { TextButton(onClick = { updater?.downloadAndInstall(r); availableUpdate.value = null }) { Text(stringResource(R.string.update_now)) } },
                 dismissButton = { TextButton(onClick = { availableUpdate.value = null }) { Text(stringResource(R.string.later)) } },
             )
         }
@@ -211,8 +217,9 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun checkForUpdatesManually() {
+        val u = updater ?: return
         lifecycleScope.launch {
-            when (val r = updater.checkDetailed()) {
+            when (val r = u.checkDetailed()) {
                 is AppUpdater.Result.Available -> availableUpdate.value = r.release
                 AppUpdater.Result.UpToDate -> android.widget.Toast.makeText(this@MainActivity, R.string.up_to_date, android.widget.Toast.LENGTH_SHORT).show()
                 AppUpdater.Result.Failed -> android.widget.Toast.makeText(this@MainActivity, R.string.update_check_failed, android.widget.Toast.LENGTH_LONG).show()

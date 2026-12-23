@@ -172,6 +172,7 @@
     <string name="check_updates">בדיקת עדכונים</string>
     <string name="update_check_failed">לא ניתן לבדוק עדכונים. בדקו את החיבור לאינטרנט.</string>
     <string name="pick_watch">כמה מכשירים מפעילים ניפוי באגים אלחוטי. איזה מהם השעון שלכם?</string>
+    <string name="store_watch_body">פתחו את Google Play בשעון, חפשו ScoreUp והקישו על התקנה. אחר כך פתחו את ScoreUp בשעון, והוא יתחבר לטלפון הזה לבד.</string>
     <string name="sync_ok">אפליקציית השעון מחוברת · מסתנכרן</string>
     <string name="sync_no_peer">ScoreUp בשעון לא זמין כרגע</string>
     <string name="sync_now">סנכרן עכשיו</string>

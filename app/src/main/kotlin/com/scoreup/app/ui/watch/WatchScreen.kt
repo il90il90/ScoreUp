@@ -187,6 +187,27 @@ fun WatchScreen(
     }
 }
 
+/** The Google Play build's watch screen: Play installs the watch app, so only explain how and show the sync state. */
+@Composable
+fun StoreWatchScreen(peers: List<WearSync.Peer>, sync: WearSync.Diagnostics, onSyncNow: () -> Unit, onBack: () -> Unit) {
+    ScreenScaffold(stringResource(R.string.watch), onBack) { pad ->
+        Column(
+            Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            SyncCard(sync, peers.isNotEmpty(), onSyncNow)
+            Surface(shape = RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.testTag("store_watch")) {
+                Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Rounded.Watch, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(48.dp))
+                    Text(stringResource(R.string.installer_title), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+                    Text(stringResource(R.string.store_watch_body), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                }
+            }
+            com.scoreup.app.ui.common.MadeWithLove()
+        }
+    }
+}
+
 /** Live phone⇄watch sync health so problems are visible (and screenshot-able) instead of silent. */
 @Composable
 private fun SyncCard(d: WearSync.Diagnostics, connected: Boolean, onSyncNow: () -> Unit) {

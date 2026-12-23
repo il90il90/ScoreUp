@@ -9,13 +9,14 @@ val signingInfo = ScoreUpBuild.signing(project)
 
 android {
     namespace = "com.scoreup.wear"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "com.scoreup.app"
         minSdk = 30
-        targetSdk = 34
+        targetSdk = 35
         versionCode = ScoreUpBuild.versionCode(project)
         versionName = ScoreUpBuild.versionName(project)
+        buildConfigField("boolean", "STORE_BUILD", "false")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
@@ -36,6 +37,12 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.getByName("scoreup")
         }
+        // The Google Play build: the same app with its own version code (see the end of this file).
+        create("store") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            buildConfigField("boolean", "STORE_BUILD", "true")
+        }
     }
     // Lint runs as its own CI step; release packaging must not depend on lint jars.
     lint { checkReleaseBuilds = false }
@@ -53,6 +60,12 @@ android {
         animationsDisabled = true
     }
     packaging { resources.excludes += setOf("META-INF/*.kotlin_module", "META-INF/LICENSE*", "META-INF/NOTICE*") }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("store")) { variant ->
+        variant.outputs.forEach { it.versionCode.set(ScoreUpBuild.storeWatchVersionCode(project)) }
+    }
 }
 
 dependencies {

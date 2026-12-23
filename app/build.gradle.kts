@@ -11,16 +11,17 @@ val signingInfo = ScoreUpBuild.signing(project)
 
 android {
     namespace = "com.scoreup.app"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         // Phone and watch MUST share applicationId + signing key for the Wear Data Layer.
         applicationId = "com.scoreup.app"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = ScoreUpBuild.versionCode(project)
         versionName = ScoreUpBuild.versionName(project)
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Google Cast receiver: default = our custom web receiver ID if configured, else Default Media Receiver.
+        buildConfigField("boolean", "STORE_BUILD", "false")
         buildConfigField("String", "CAST_RECEIVER_APP_ID", "\"${System.getenv("SCOREUP_CAST_APP_ID") ?: "CC1AD845"}\"")
     }
     signingConfigs {
@@ -40,6 +41,12 @@ android {
             isShrinkResources = minify
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.getByName("scoreup")
+        }
+        // The Google Play build: Google Play updates it, so it has no self-update and no watch installer.
+        create("store") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            buildConfigField("boolean", "STORE_BUILD", "true")
         }
     }
     // Lint runs as its own CI step; release packaging must not depend on lint jars.
@@ -79,6 +86,11 @@ abstract class EmbedWearApk : DefaultTask() {
 }
 
 extensions.getByType<ApplicationAndroidComponentsExtension>().onVariants { variant ->
+    if (variant.buildType == "store") {
+        // Only the watch installer uses Conscrypt.
+        variant.packaging.jniLibs.excludes.add("**/libconscrypt_jni.so")
+        return@onVariants
+    }
     val cap = variant.name.replaceFirstChar { it.uppercase() }
     val embed = tasks.register<EmbedWearApk>("embedWearApk$cap") {
         dependsOn(":wear:assemble$cap")

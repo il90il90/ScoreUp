@@ -17,7 +17,7 @@ class ScoreUpApp : Application() {
     override fun onCreate() {
         super.onCreate()
         // Conscrypt provides TLS 1.3 + keying-material export needed for Wireless ADB pairing.
-        runCatching { Security.insertProviderAt(Conscrypt.newProvider(), 1) }
+        if (!BuildConfig.STORE_BUILD) runCatching { Security.insertProviderAt(Conscrypt.newProvider(), 1) }
         settings = AppSettings(this)
         history = HistoryRepository(filesDir)
         runtime = ScoreRuntime.init(this, "phone", BuildConfig.VERSION_CODE.toLong()) { history.add(MatchSummary.of(it, System.currentTimeMillis())) }
